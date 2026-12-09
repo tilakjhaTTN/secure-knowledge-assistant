@@ -112,45 +112,23 @@ curl -X POST http://localhost:8000/ask \\
 
 ```mermaid
 
-%%{init: {'flowchart': {'curve': 'linear'}}}%%
+graph TD
 
-graph TD;
+&#x20;   START(\[START]) --> retrieve\[retrieve]
 
-&#x20;       \_\_start\_\_(\[<p>\_\_start\_\_</p>]):::first
+&#x20;   retrieve --> grade\[grade]
 
-&#x20;       retrieve(retrieve)
+&#x20;   grade -->|relevant| answer\_llm\[answer\_llm]
 
-&#x20;       grade(grade)
+&#x20;   grade -->|weak match| rewrite\[rewrite]
 
-&#x20;       rewrite(rewrite)
+&#x20;   grade -->|no results| refuse\_llm\[refuse\_llm]
 
-&#x20;       answer\_llm(answer\_llm)
+&#x20;   rewrite --> grade
 
-&#x20;       refuse\_llm(refuse\_llm)
+&#x20;   answer\_llm --> END(\[END])
 
-&#x20;       \_\_end\_\_(\[<p>\_\_end\_\_</p>]):::last
-
-&#x20;       \_\_start\_\_ --> retrieve;
-
-&#x20;       answer\_llm --> \_\_end\_\_;
-
-&#x20;       refuse\_llm --> \_\_end\_\_;
-
-&#x20;       retrieve --> grade;
-
-&#x20;       rewrite --> grade;
-
-&#x20;       grade -.-> rewrite;
-
-&#x20;       grade -. \&nbsp;answer\&nbsp; .-> answer\_llm;
-
-&#x20;       grade -. \&nbsp;refuse\&nbsp; .-> refuse\_llm;
-
-&#x20;       classDef default fill:#f2f0ff,line-height:1.2
-
-&#x20;       classDef first fill-opacity:0
-
-&#x20;       classDef last fill:#bfb6fc
+&#x20;   refuse\_llm --> END
 
 ```
 
