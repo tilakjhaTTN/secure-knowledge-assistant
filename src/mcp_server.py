@@ -21,7 +21,7 @@ def search_knowledge(query: str, api_key: str) -> list:
     return [
         {"title": h["title"], "section": h["section"],
          "text": h["text"][:800], "doc_id": h["doc_id"], "score": h["score"]}
-        for h in hits if h["score"] >= 0.40
+        for h in hits if h["score"] >= 0.30
     ]
 
 

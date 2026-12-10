@@ -5,8 +5,9 @@ from pathlib import Path
 from sentence_transformers import SentenceTransformer
 from .config import EMBED_MODEL, DOC_DIR
 
+
 class Retriever:
-    def __init__(self, split_by_subsection: bool = False):
+    def __init__(self, split_by_subsection: bool = True):
         self.model = SentenceTransformer(EMBED_MODEL)
         self.split_by_subsection = split_by_subsection
         self.chunks = []
@@ -18,7 +19,8 @@ class Retriever:
         for md_file in Path(DOC_DIR).glob("*.md"):
             post = frontmatter.load(md_file)
             meta = post.metadata
-            if meta.get("superseded"):
+            status = str(meta.get("status", "")).lower()
+            if meta.get("superseded") is True or "superseded" in status:
                 continue
             for sec_title, sec_text in self._split(post.content):
                 docs.append({
@@ -32,6 +34,11 @@ class Retriever:
         return docs
 
     def _split(self, content):
+        if self.split_by_subsection:
+            return self._split_by_subsection(content)
+        return self._split_by_section(content)
+
+    def _split_by_section(self, content):
         lines = content.split("\n")
         sections, cur_t, cur_l = [], "Introduction", []
         for line in lines:
@@ -44,6 +51,36 @@ class Retriever:
         if cur_l:
             sections.append((cur_t, "\n".join(cur_l).strip()))
         return sections
+
+    def _split_by_subsection(self, content):
+        lines = content.split("\n")
+        out = []
+        parent = "Introduction"
+        buf_title = None
+        buf = []
+
+        def flush():
+            if buf_title and buf:
+                out.append((f"{parent} > {buf_title}", "\n".join(buf).strip()))
+            elif parent != "Introduction" and buf and buf_title is None:
+                body = "\n".join(buf).strip()
+                if body:
+                    out.append((parent, body))
+
+        for line in lines:
+            if line.startswith("## ") and not line.startswith("### "):
+                flush()
+                buf_title, buf = None, []
+                parent = line[3:].strip()
+            elif line.startswith("### "):
+                flush()
+                buf_title, buf = line[4:].strip(), []
+            else:
+                buf.append(line)
+        flush()
+        if not out:
+            return self._split_by_section(content)
+        return out
 
     def _build_index(self):
         self.chunks = self._load_documents()
@@ -87,10 +124,12 @@ class Retriever:
                 out.append({"doc_id": c["doc_id"], "title": c["title"], "team": c["team"]})
         return out
 
+
 _retriever = None
+
 
 def get_retriever():
     global _retriever
     if _retriever is None:
-        _retriever = Retriever()
+        _retriever = Retriever(split_by_subsection=True)
     return _retriever
